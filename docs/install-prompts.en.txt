@@ -1,122 +1,146 @@
-Bilibili video reader skill (bilibili-video-reader) · installation prompts for each platform
-Repository: https://github.com/panzehui-gh/bilibili-video-reader
-(简体中文: install-prompts.zh-CN.txt ／ 日本語: install-prompts.ja.txt)
-
-How to use this file: find your platform and send the whole "Prompt" block to that AI.
-Once installed, send it a Bilibili link. It first explains summary mode and study mode and asks which one you want.
-
-The main difference between platforms:
-· AIs that can run commands on your computer (terminal versions of Claude Code, Codex, Gemini CLI, DeepSeek and others): full features, and they can download Bilibili videos directly.
-· Web apps and phone apps (claude.ai, ChatGPT, Gemini): install by uploading a zip. They run in the cloud and usually cannot download from Bilibili, so download the video yourself and upload it.
-· Chat-only platforms without skills (for example DeepSeek's web chat): this skill cannot be used there yet.
-
-
-======================================================================
-1. Claude Code (desktop Code tab / terminal CLI)
-======================================================================
-Prompt:
-
-Please install a skill for me.
-1. Clone https://github.com/panzehui-gh/bilibili-video-reader into my personal skills directory: ~/.claude/skills/bilibili-video-reader (on Windows %USERPROFILE%\.claude\skills\bilibili-video-reader). The folder must be named bilibili-video-reader. If it already exists, run git pull inside it instead.
-2. In that folder, run python scripts/setup_runtime.py. It installs the packages and downloads FFmpeg and the speech model (about 600 MB), so it may take a while; wait until it finishes.
-3. Run python scripts/run.py doctor and check that "ready" is true.
-4. Tell me the result. If something fails, try the "常见问题" (common problems) section of references/local-runtime.md first, then tell me which step got stuck.
-Note: Python 3.11–3.14 and Git are required; on macOS/Linux, install FFmpeg first if you can.
-
-
-======================================================================
-2. Codex (OpenAI Codex CLI / Codex desktop)
-======================================================================
-Prompt:
-
-Please install a skill for me.
-1. Clone https://github.com/panzehui-gh/bilibili-video-reader into ~/.codex/skills/bilibili-video-reader. The folder must be named bilibili-video-reader. If your version uses another skills directory (for example ~/.agents/skills), follow your official documentation.
-2. In that folder, run python scripts/setup_runtime.py and wait for the packages and models to download.
-3. Run python scripts/run.py doctor, check that "ready" is true, and tell me the result. Remind me if you need a restart to pick up the new skill.
-
-
-======================================================================
-3. Gemini CLI
-======================================================================
-Prompt:
-
-Please install an Agent Skill for me.
-1. Clone https://github.com/panzehui-gh/bilibili-video-reader into ~/.gemini/skills/bilibili-video-reader (the folder must be named bilibili-video-reader). If your version has a skills install command or uses a different skills directory, follow the official documentation.
-2. In that folder, run python scripts/setup_runtime.py and wait for it to finish.
-3. Run python scripts/run.py doctor, check that "ready" is true, and tell me the result.
-
-
-======================================================================
-4. DeepSeek's terminal agent, Cursor, OpenCode, GitHub Copilot and other tools that support Agent Skills
-======================================================================
-Prompt:
-
-Please install a skill that follows the Agent Skills (SKILL.md) format.
-1. First check which directory you read personal skills from (many tools use ~/.agents/skills/).
-2. Clone https://github.com/panzehui-gh/bilibili-video-reader into that directory; the folder must be named bilibili-video-reader.
-3. In that folder, run python scripts/setup_runtime.py and wait for it to finish.
-4. Run python scripts/run.py doctor and check that "ready" is true.
-5. Tell me where it was installed, the result, and whether you need a restart to see the skill.
-
-
-======================================================================
-5. claude.ai (web, desktop chat, phone app)
-======================================================================
-Preparation (you do this yourself):
-1. Get the package bilibili-video-reader.zip:
-   · from the repository's Releases page: https://github.com/panzehui-gh/bilibili-video-reader/releases
-   · if it is not there yet, a friend with Claude Code can build it with python scripts/package_skill.py (it appears in the dist folder).
-2. On claude.ai open Settings → Capabilities and make sure "Code execution and file creation" is on. On Team or Enterprise plans an admin has to allow skills.
-3. Open Customize → Skills, click "+" → "Create skill" → "Upload a skill", and choose the zip.
-4. Start a new chat and send the prompt below.
-
-Prompt (first use):
-
-Please use the bilibili-video-reader skill. Before the first use, go to the skill folder in your code environment, run python scripts/setup_runtime.py --no-venv --skip-models to install the packages, then run python scripts/run.py doctor. This environment usually cannot reach Bilibili, so first explain the two modes to me, then ask me to upload the video file I downloaded and process it with --source-media. When you are done, put the text file in /mnt/user-data/outputs/ so I can download it.
-(Then send the Bilibili link together with the video file.)
-
-
-======================================================================
-6. ChatGPT (plans with Skills, such as Business / Enterprise / Edu)
-======================================================================
-Preparation (you do this yourself):
-1. Get bilibili-video-reader.zip as in step 1 of section 5.
-2. On ChatGPT's Skills page choose Add / Create → Upload from your computer and select the zip. It is scanned before it becomes available. Your workspace admin may need to enable Skills.
-
-Prompt (first use):
-
-Please use the bilibili-video-reader skill. Before the first use, go to the skill folder in your code environment, run python scripts/setup_runtime.py --no-venv --skip-models, then run python scripts/run.py doctor. If the environment cannot install packages or reach Bilibili, tell me and ask me to upload the video file instead. Start by explaining summary mode and study mode and asking which one I want. Put the text file in /mnt/data/ and give me a download link.
-
-
-======================================================================
-7. Gemini (web / app)
-======================================================================
-Preparation (you do this yourself):
-1. Get bilibili-video-reader.zip as in step 1 of section 5.
-2. Upload the zip on Gemini's Skills page (or unzip it and upload the folder). The phone app may not have an upload option yet; use gemini.google.com in a browser.
-
-Prompt:
-
-Please use the bilibili-video-reader skill. First explain summary mode and study mode and ask which one I want. If you cannot run the skill's scripts, follow "无法运行脚本时" (when scripts cannot run) in references/platforms.md: ask me to upload the video file, watch it yourself, and still answer in the mode I chose. In summary mode, finish with the complete transcript and the copyright reminder.
-Note: this way cannot sample exactly 4 or 12 frames per second, so the analysis is coarser than on a computer.
-
-
-======================================================================
-8. Chat-only platforms without skills (for example DeepSeek's web chat)
-======================================================================
-These cannot run programs or read skills, so the skill does not work there. Use instead:
-· the same company's terminal or coding agent (see section 4), or
-· any of Claude Code, Codex or Gemini CLI.
-
-
-======================================================================
-9. Updating to the latest version
-======================================================================
-Prompt (terminal versions, sections 1–4):
-
-Go to the bilibili-video-reader skill folder, run git pull, then run python scripts/setup_runtime.py to update the packages, and finally run python scripts/run.py doctor and tell me the result.
-
-Web apps: download the latest zip, delete the old skill and upload the new one.
-
-
-Reminder: transcripts and summaries from summary mode are for personal study only and may not be redistributed or used commercially; for anything else, ask the original creator for permission.
+﻿Bilibili video reader skill (bilibili-video-reader) · installation prompts for each platform
+Repository: https://github.com/panzehui-gh/bilibili-video-reader
+(简体中文: install-prompts.zh-CN.txt ／ 日本語: install-prompts.ja.txt)
+
+How to use this file: find your platform and send the whole "Prompt" block to that AI.
+Once installed, send it a Bilibili link. It first explains summary mode and study mode and asks which one you want.
+
+Before you start:
+· No programming knowledge is needed, and no GitHub, Python or Git account. You only need an account for the AI itself (some tools need a paid plan).
+· If Python is not on the computer, the prompt asks the AI to install it. The AI will ask several times whether it may run a command: click "Allow". Windows may also show an installer confirmation: click "Yes".
+· The first installation downloads about 600 MB and can take ten minutes or more.
+
+The main difference between platforms:
+· AIs that can run commands on your computer (Claude Code, Codex, Gemini CLI, and terminal versions from DeepSeek and others): full features, and they can download Bilibili videos directly. Recommended.
+· Chat on web, phone or desktop apps (claude.ai, ChatGPT, Gemini): nothing to install on your computer, just upload a zip. But they run in the cloud and usually cannot download from Bilibili, so each time you download the video yourself and upload it.
+· Chat-only platforms without skills (for example DeepSeek's web chat): this skill cannot be used there yet.
+
+
+======================================================================
+1. Claude Code (the Code tab of the Claude desktop app / terminal CLI)
+======================================================================
+Prompt:
+
+Please install a skill for me. I don't know programming, so please do every step below yourself, and tell me in simple words whenever I need to click "Allow" or do something.
+1. Install location: ~/.claude/skills (on Windows %USERPROFILE%\.claude\skills). When done, the file <skills directory>/bilibili-video-reader/SKILL.md should exist.
+2. Download https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip and unzip it into that skills directory. The zip already contains the bilibili-video-reader folder, so don't add another level. If the folder already exists, overwrite its files but keep its runtime folder. Git and a GitHub account are not needed.
+3. Check whether Python 3.11–3.14 is installed (note: on Windows, "python" may only be a Microsoft Store shortcut, which doesn't count; also try py -3 --version). If not, install Python 3.13 for me:
+   · Windows: winget install -e --id Python.Python.3.13 . The current terminal may not find python afterwards; use py -3.13 or its full path instead.
+   · Mac: with Homebrew, brew install python@3.13; otherwise download the official installer from python.org and tell me how to double-click and install it.
+   · Linux: install python3 and python3-venv with the system package manager.
+4. Go into the bilibili-video-reader folder and run scripts/setup_runtime.py with that Python. It downloads about 600 MB and may take ten minutes or more; wait until it finishes.
+5. Run scripts/run.py doctor and check that "ready" is true.
+6. Tell me the result in simple words, and whether you need a restart to use the skill. If something fails, try the "常见问题" (common problems) section of references/local-runtime.md first; if that doesn't solve it, tell me which step got stuck.
+
+
+======================================================================
+2. Codex (OpenAI Codex CLI / Codex desktop)
+======================================================================
+Prompt:
+
+Please install a skill for me. I don't know programming, so please do every step below yourself, and tell me in simple words whenever I need to click "Allow" or do something.
+1. Install location: ~/.codex/skills (on Windows %USERPROFILE%\.codex\skills; if your version uses another skills directory, follow the official documentation). When done, the file <skills directory>/bilibili-video-reader/SKILL.md should exist.
+2. Download https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip and unzip it into that skills directory. The zip already contains the bilibili-video-reader folder, so don't add another level. If the folder already exists, overwrite its files but keep its runtime folder. Git and a GitHub account are not needed.
+3. Check whether Python 3.11–3.14 is installed (note: on Windows, "python" may only be a Microsoft Store shortcut, which doesn't count; also try py -3 --version). If not, install Python 3.13 for me:
+   · Windows: winget install -e --id Python.Python.3.13 . The current terminal may not find python afterwards; use py -3.13 or its full path instead.
+   · Mac: with Homebrew, brew install python@3.13; otherwise download the official installer from python.org and tell me how to double-click and install it.
+   · Linux: install python3 and python3-venv with the system package manager.
+4. Go into the bilibili-video-reader folder and run scripts/setup_runtime.py with that Python. It downloads about 600 MB and may take ten minutes or more; wait until it finishes.
+5. Run scripts/run.py doctor and check that "ready" is true.
+6. Tell me the result in simple words, and whether you need a restart to use the skill. If something fails, try the "常见问题" (common problems) section of references/local-runtime.md first; if that doesn't solve it, tell me which step got stuck.
+
+
+======================================================================
+3. Gemini CLI
+======================================================================
+Prompt:
+
+Please install a skill for me. I don't know programming, so please do every step below yourself, and tell me in simple words whenever I need to click "Allow" or do something.
+1. Install location: ~/.gemini/skills (on Windows %USERPROFILE%\.gemini\skills; if your version uses another skills directory, follow the official documentation). When done, the file <skills directory>/bilibili-video-reader/SKILL.md should exist.
+2. Download https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip and unzip it into that skills directory. The zip already contains the bilibili-video-reader folder, so don't add another level. If the folder already exists, overwrite its files but keep its runtime folder. Git and a GitHub account are not needed.
+3. Check whether Python 3.11–3.14 is installed (note: on Windows, "python" may only be a Microsoft Store shortcut, which doesn't count; also try py -3 --version). If not, install Python 3.13 for me:
+   · Windows: winget install -e --id Python.Python.3.13 . The current terminal may not find python afterwards; use py -3.13 or its full path instead.
+   · Mac: with Homebrew, brew install python@3.13; otherwise download the official installer from python.org and tell me how to double-click and install it.
+   · Linux: install python3 and python3-venv with the system package manager.
+4. Go into the bilibili-video-reader folder and run scripts/setup_runtime.py with that Python. It downloads about 600 MB and may take ten minutes or more; wait until it finishes.
+5. Run scripts/run.py doctor and check that "ready" is true.
+6. Tell me the result in simple words, and whether you need a restart to use the skill. If something fails, try the "常见问题" (common problems) section of references/local-runtime.md first; if that doesn't solve it, tell me which step got stuck.
+
+
+======================================================================
+4. DeepSeek's terminal agent, Cursor, OpenCode, GitHub Copilot and other tools that support Agent Skills
+======================================================================
+Prompt:
+
+Please install a skill for me. I don't know programming, so please do every step below yourself, and tell me in simple words whenever I need to click "Allow" or do something.
+1. Install location: the directory you read personal skills from (check it yourself first; many tools use ~/.agents/skills). When done, the file <skills directory>/bilibili-video-reader/SKILL.md should exist.
+2. Download https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip and unzip it into that skills directory. The zip already contains the bilibili-video-reader folder, so don't add another level. If the folder already exists, overwrite its files but keep its runtime folder. Git and a GitHub account are not needed.
+3. Check whether Python 3.11–3.14 is installed (note: on Windows, "python" may only be a Microsoft Store shortcut, which doesn't count; also try py -3 --version). If not, install Python 3.13 for me:
+   · Windows: winget install -e --id Python.Python.3.13 . The current terminal may not find python afterwards; use py -3.13 or its full path instead.
+   · Mac: with Homebrew, brew install python@3.13; otherwise download the official installer from python.org and tell me how to double-click and install it.
+   · Linux: install python3 and python3-venv with the system package manager.
+4. Go into the bilibili-video-reader folder and run scripts/setup_runtime.py with that Python. It downloads about 600 MB and may take ten minutes or more; wait until it finishes.
+5. Run scripts/run.py doctor and check that "ready" is true.
+6. Tell me the result in simple words, and whether you need a restart to use the skill. If something fails, try the "常见问题" (common problems) section of references/local-runtime.md first; if that doesn't solve it, tell me which step got stuck.
+
+
+======================================================================
+5. claude.ai (web, and chat in the desktop and phone apps)
+======================================================================
+Preparation (you do this yourself; nothing to install on your computer):
+1. Download the package: https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip
+   (all versions are on the Releases page: https://github.com/panzehui-gh/bilibili-video-reader/releases )
+2. On claude.ai open Settings → Capabilities and make sure "Code execution and file creation" is on. On Team or Enterprise plans an admin has to allow skills.
+3. Open Customize → Skills, click "+" → "Create skill" → "Upload a skill", and choose the zip (don't unzip it).
+4. Start a new chat and send the prompt below.
+
+Prompt (first use):
+
+Please use the bilibili-video-reader skill. Before the first use, go to the skill folder in your code environment, run python scripts/setup_runtime.py --no-venv --skip-models to install the packages, then run python scripts/run.py doctor. This environment usually cannot reach Bilibili, so first explain the two modes to me, then ask me to upload the video file I downloaded and process it with --source-media. When you are done, put the text file in /mnt/user-data/outputs/ so I can download it.
+(Then send the Bilibili link together with the video file.)
+
+
+======================================================================
+6. ChatGPT (plans with Skills, such as Business / Enterprise / Edu)
+======================================================================
+Preparation (you do this yourself):
+1. Download bilibili-video-reader.zip as in step 1 of section 5.
+2. On ChatGPT's Skills page choose Add / Create → Upload from your computer and select the zip. It is scanned before it becomes available. Your workspace admin may need to enable Skills.
+
+Prompt (first use):
+
+Please use the bilibili-video-reader skill. Before the first use, go to the skill folder in your code environment, run python scripts/setup_runtime.py --no-venv --skip-models, then run python scripts/run.py doctor. If the environment cannot install packages or reach Bilibili, tell me and ask me to upload the video file instead. Start by explaining summary mode and study mode and asking which one I want. Put the text file in /mnt/data/ and give me a download link.
+
+
+======================================================================
+7. Gemini (web / app)
+======================================================================
+Preparation (you do this yourself):
+1. Download bilibili-video-reader.zip as in step 1 of section 5.
+2. Upload the zip on Gemini's Skills page (or unzip it and upload the folder). The phone app may not have an upload option yet; use gemini.google.com in a browser.
+
+Prompt:
+
+Please use the bilibili-video-reader skill. First explain summary mode and study mode and ask which one I want. If you cannot run the skill's scripts, follow "无法运行脚本时" (when scripts cannot run) in references/platforms.md: ask me to upload the video file, watch it yourself, and still answer in the mode I chose. In summary mode, finish with the complete transcript and the copyright reminder.
+Note: this way cannot sample exactly 4 or 12 frames per second, so the analysis is coarser than on a computer.
+
+
+======================================================================
+8. Chat-only platforms without skills (for example DeepSeek's web chat)
+======================================================================
+These cannot run programs or read skills, so the skill does not work there. Use instead:
+· the same company's terminal or coding agent (see section 4), or
+· any of Claude Code, Codex or Gemini CLI.
+
+
+======================================================================
+9. Updating to the latest version
+======================================================================
+Prompt (terminal versions, sections 1–4):
+
+Please update the bilibili-video-reader skill for me: download https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip , unzip it over the existing bilibili-video-reader folder (keep its runtime folder, don't delete it), then run scripts/setup_runtime.py with the same Python as before to update the components, and finally run scripts/run.py doctor and tell me the result in simple words.
+
+Web apps: download the latest zip, delete the old skill and upload the new one.
+
+
+Reminder: transcripts and summaries from summary mode are for personal study only and may not be redistributed or used commercially; for anything else, ask the original creator for permission.

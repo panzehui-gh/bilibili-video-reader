@@ -34,13 +34,15 @@ AI アシスタントに Bilibili（B站）の動画を「見て」もらうた�
 
 ### かんたんな方法：AI にインストールしてもらう
 
-Agent Skills に対応し、コマンドを実行できるアシスタント（Claude Code、Codex、Gemini CLI など）に、次のように送ってください。
+プログラミングの知識は要りません。GitHub、Python、Git のアカウントも不要です。Python が入っていなければ AI がインストールします。途中で何度か「コマンドを実行してよいか」と尋ねられるので、「許可」を押してください。
 
-> B站動画を読む skill をインストールしてください。https://github.com/panzehui-gh/bilibili-video-reader を個人用の skills フォルダーに clone し（フォルダー名は必ず bilibili-video-reader にする）、そのフォルダーで `python scripts/setup_runtime.py` を実行してください。最後に `python scripts/run.py doctor` を実行して ready が true になっているか確認し、結果を教えてください。
+Agent Skills に対応し、コマンドを実行できるアシスタント（Claude Code、Codex、Gemini CLI など）に、[docs/install-prompts.ja.txt](docs/install-prompts.ja.txt) から自分のプラットフォーム用のプロンプトを送ってください。いちばん短い版は次のとおりです。
+
+> skill をインストールしてください。私はプログラミングがわからないので、すべての手順をあなたが進めてください。https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip をダウンロードして個人用の skills フォルダーに解凍し（zip の中にすでに bilibili-video-reader フォルダーがあります）、Python 3.11〜3.14 が入っていなければ Python 3.13 をインストールしてください。そのあと bilibili-video-reader フォルダーでその Python を使って scripts/setup_runtime.py を実行し、scripts/run.py doctor で ready が true か確認して、結果をわかりやすい言葉で教えてください。
 
 ### 手動でインストール
 
-Git と Python 3.11〜3.14 が必要です。
+Python 3.11〜3.14 が必要です。[Releases](https://github.com/panzehui-gh/bilibili-video-reader/releases) から `bilibili-video-reader.zip` をダウンロードして skills フォルダーに解凍するか、Git を使います。
 
 ```text
 git clone https://github.com/panzehui-gh/bilibili-video-reader <skillsフォルダー>/bilibili-video-reader
@@ -62,7 +64,7 @@ python scripts/run.py doctor
 
 ### ウェブ版（claude.ai、ChatGPT、Gemini）
 
-`python scripts/package_skill.py` を実行して `dist/bilibili-video-reader.zip` を作り、各サービスの Skills ページからアップロードします。アップロード先、制限、ファイルの受け取り方は [references/platforms.md](references/platforms.md) にまとめました。claude.ai では、先に設定で「コード実行とファイル作成」をオンにしてください。
+パソコンには何も入れません。[Releases](https://github.com/panzehui-gh/bilibili-video-reader/releases) から `bilibili-video-reader.zip` をダウンロードし（開発者は `python scripts/package_skill.py` で自分で作ることもできます）、各サービスの Skills ページからアップロードします。動画は毎回自分でダウンロードしてアップロードする必要があります。アップロード先、制限、ファイルの受け取り方は [references/platforms.md](references/platforms.md) にまとめました。claude.ai では、先に設定で「コード実行とファイル作成」をオンにしてください。
 
 ## 使い方
 

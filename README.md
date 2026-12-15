@@ -34,13 +34,15 @@ Everything runs locally. No cloud model is called and your video is never upload
 
 ### The easy way: let your assistant install it
 
-In an assistant that supports Agent Skills and can run commands (Claude Code, Codex, Gemini CLI and others), send this:
+No programming knowledge is needed, and no GitHub, Python or Git account. If Python is missing, the assistant installs it; it will ask several times whether it may run a command, so click "Allow".
 
-> Please install the Bilibili video reader skill: clone https://github.com/panzehui-gh/bilibili-video-reader into your personal skills directory (the folder must be named bilibili-video-reader), run `python scripts/setup_runtime.py` inside it, then run `python scripts/run.py doctor`, check that ready is true, and tell me the result.
+In an assistant that supports Agent Skills and can run commands (Claude Code, Codex, Gemini CLI and others), send the prompt for your platform from [docs/install-prompts.en.txt](docs/install-prompts.en.txt). The shortest version:
+
+> Please install a skill for me. I don't know programming, so do every step yourself: download https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip and unzip it into your personal skills directory (the zip already contains the bilibili-video-reader folder); if Python 3.11–3.14 is not installed, install Python 3.13 for me; then, in the bilibili-video-reader folder, run scripts/setup_runtime.py with that Python, run scripts/run.py doctor, check that ready is true, and tell me the result in simple words.
 
 ### By hand
 
-Requires Git and Python 3.11–3.14.
+Requires Python 3.11–3.14. Download `bilibili-video-reader.zip` from [Releases](https://github.com/panzehui-gh/bilibili-video-reader/releases) and unzip it into your skills directory, or use Git:
 
 ```text
 git clone https://github.com/panzehui-gh/bilibili-video-reader <skills-dir>/bilibili-video-reader
@@ -62,7 +64,7 @@ Common skills directories:
 
 ### Web apps (claude.ai, ChatGPT, Gemini)
 
-Run `python scripts/package_skill.py` to build `dist/bilibili-video-reader.zip`, then upload it on the platform's Skills page. Where to upload, the limits and how files are handed back are described in [references/platforms.md](references/platforms.md). On claude.ai, first turn on "Code execution and file creation" in Settings.
+Nothing to install on your computer: download `bilibili-video-reader.zip` from [Releases](https://github.com/panzehui-gh/bilibili-video-reader/releases) (developers can also build it with `python scripts/package_skill.py`), then upload it on the platform's Skills page. You need to download each video yourself and upload it. Where to upload, the limits and how files are handed back are described in [references/platforms.md](references/platforms.md). On claude.ai, first turn on "Code execution and file creation" in Settings.
 
 ## Usage
 

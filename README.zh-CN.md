@@ -34,13 +34,15 @@
 
 ### 省事的方法：让 AI 帮你装
 
-在支持 Agent Skills 并能运行命令的助手里（Claude Code、Codex、Gemini CLI 等），把下面这段话发给它：
+不需要会编程，也不需要 GitHub、Python 或 Git 的账号。电脑上没有 Python 也没关系，AI 会帮你装好；过程中它会多次询问能否运行命令，点“允许”即可。
 
-> 请帮我安装 B 站视频阅读 skill：把 https://github.com/panzehui-gh/bilibili-video-reader 克隆到你的个人 skills 目录（文件夹名必须是 bilibili-video-reader），然后在该文件夹里运行 `python scripts/setup_runtime.py`，最后运行 `python scripts/run.py doctor`，确认 ready 为 true，并告诉我结果。
+在支持 Agent Skills 并能运行命令的助手里（Claude Code、Codex、Gemini CLI 等），把 [docs/install-prompts.zh-CN.txt](docs/install-prompts.zh-CN.txt) 里对应平台的那段提示词发给它。最简单的版本是：
+
+> 请帮我安装一个 skill。我不懂编程，请你自己完成所有步骤：下载 https://github.com/panzehui-gh/bilibili-video-reader/releases/latest/download/bilibili-video-reader.zip ，解压到你的个人 skills 目录（压缩包里已经带着 bilibili-video-reader 文件夹）；如果电脑上没有 Python 3.11–3.14，帮我装好 Python 3.13；然后在 bilibili-video-reader 文件夹里用这个 Python 运行 scripts/setup_runtime.py，再运行 scripts/run.py doctor，确认 ready 为 true，用简单的话告诉我结果。
 
 ### 手动安装
 
-需要 Git 和 Python 3.11–3.14。
+需要 Python 3.11–3.14。从 [Releases](https://github.com/panzehui-gh/bilibili-video-reader/releases) 下载 `bilibili-video-reader.zip`，解压到 skills 目录；或者用 Git：
 
 ```text
 git clone https://github.com/panzehui-gh/bilibili-video-reader <skills目录>/bilibili-video-reader
@@ -62,7 +64,7 @@ python scripts/run.py doctor
 
 ### 网页版（claude.ai、ChatGPT、Gemini）
 
-运行 `python scripts/package_skill.py` 生成 `dist/bilibili-video-reader.zip`，然后在对应平台的 Skills 页面上传。具体位置、限制和交付文件的方式见 [references/platforms.md](references/platforms.md)。claude.ai 需要先在设置里开启“代码执行与文件创建”。
+电脑上不用装任何东西：从 [Releases](https://github.com/panzehui-gh/bilibili-video-reader/releases) 下载 `bilibili-video-reader.zip`（开发者也可以运行 `python scripts/package_skill.py` 自己打包），然后在对应平台的 Skills 页面上传。每次需要先自己下载视频再上传。具体位置、限制和交付文件的方式见 [references/platforms.md](references/platforms.md)。claude.ai 需要先在设置里开启“代码执行与文件创建”。
 
 ## 使用
 
