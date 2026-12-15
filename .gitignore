@@ -23,3 +23,5 @@ cookies*.txt
 *.bin
 *.exe
 *.zip
+dist/
+bilibili-output/

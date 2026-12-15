@@ -2,87 +2,114 @@
 
 [English](README.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-让支持 Agent Skills 的助手读取 B 站视频，结合平台字幕、实际画面、原声转写和音乐/音效分析，以时间戳为依据回答问题。
+让 AI 助手“看懂” B 站视频的 Agent Skill。把 B 站链接发给助手，它会先介绍两种模式，让你选一种：
 
-**已在 Windows 本地验证。** 本技能面向 Codex 和 Claude Code；尚未在 Claude Code 中实测。当前启动器及可执行文件路径针对 Windows，macOS/Linux 需要适配。
+| | 摘要模式 | 临摹模式 |
+| --- | --- | --- |
+| 适合 | 想知道视频讲了什么 | 想学画法或拍法 |
+| 抽帧 | 10 分钟以内每秒 4 帧，更长每秒 2 帧，全部在本机识别 | 默认每秒 12 帧，可以改 |
+| 得到 | 一份完整的记事本文件（全文），加一段内容总结 | 带时间戳的拼图逐张分析：绘画看画风、比例、阴影、明暗、调色、绘画细节；摄影看运镜、分镜、调色、对比度、饱和度、锐化、暗部 |
+| token 消耗 | 少：助手只读文字和一两张关键帧拼图 | 多：视频越长、频率越高越多。开始前会给出估算并请你确认 |
 
-## 可以做什么
+摘要模式交付文件后会提醒：内容仅可用于个人学习，不可转发或用于商业用途；如有相关需求，请联系原博主获得许可。
 
-- 获取公开 `bilibili.com`、`b23.tv` 链接的元数据与可用字幕。
-- 抽取带时间戳的画面，提供场景变化候选和指定时刻的截图。
-- 在本地转写原声音轨，自动识别语言，保留语句及词级时间戳；平台字幕与原声结果分开保存。
-- 用本地 YAMNet 生成声音事件候选，并分析音量、低频比重、声学瞬态和立体声变化。
-- 通过 `summary.json` 汇总每个视频项、每个阶段的状态及产物路径，保留源素材供后续复用。
+## 它是怎么做的
 
-默认不调用额外模型 API，也不会自动转用云模型。首次安装需要下载工具和模型；在线读视频需要访问 B 站。对已经下载的视频，可在本地处理。
+- **字幕**：B 站 CC 字幕优先。没有的话，用本地文字识别（RapidOCR）读出画面里的内嵌字幕；字幕区以外的标题卡、板书也会读出来，标为〔画面文字〕。
+- **讲解**：用本地 Whisper 模型转写原声。没有字幕时，用它作为全文；有字幕时，用它补上字幕里缺的段落，标为〔语音识别〕。
+- **临摹拼图**：按设定的频率抽帧，去掉和前一帧几乎一样的帧，每 12 帧拼成一张带时间戳的图。
+- **画面测量**（临摹模式）：
+  - 摄影：自动切分镜头，估算每个镜头的运镜方向和速度，测量亮度、对比度、饱和度、色偏，以及暗部和亮部各自的色调。
+  - 绘画：识别画布区域，截取约 10/30/50/70/90% 完成度和完成稿的画面，计算明暗分布、主要色相和色板（带色号）。
+
+全部处理都在本机完成，不调用云端模型，也不会上传你的视频。
+
+## 已验证的范围
+
+- **Windows 11 + Claude Code**：两种模式都用真实视频测过，包括 1 分钟和 12 分钟的字幕视频、厚涂绘画视频和电影感旅拍视频。
+- **macOS / Linux**：跨平台的安装和启动脚本已经写好，但还没有在真机上测试。
+- **claude.ai、ChatGPT、Gemini 等网页版**：按各家公开的 Skills 上传方式整理了说明，尚未实测。这些云端环境通常不能直接下载 B 站视频，需要你先下载视频再上传。只能聊天、不能运行程序的平台，会退回到“直接看你上传的视频”的简化方式。
 
 ## 安装
 
-当前入口需要 **Windows x64、PowerShell 7、Git 和可正常运行的 Python**，本次验证使用 Python 3.14 x64。
+### 省事的方法：让 AI 帮你装
 
-```powershell
-# Codex 的技能目录
-$skillDir = Join-Path $HOME ".codex\skills\bilibili-video-reader"
+在支持 Agent Skills 并能运行命令的助手里（Claude Code、Codex、Gemini CLI 等），把下面这段话发给它：
 
-# Claude Code 请改用这一目录
-# $skillDir = Join-Path $HOME ".claude\skills\bilibili-video-reader"
+> 请帮我安装 B 站视频阅读 skill：把 https://github.com/panzehui-gh/bilibili-video-reader 克隆到你的个人 skills 目录（文件夹名必须是 bilibili-video-reader），然后在该文件夹里运行 `python scripts/setup_runtime.py`，最后运行 `python scripts/run.py doctor`，确认 ready 为 true，并告诉我结果。
 
-git clone https://github.com/panzehui-gh/bilibili-video-reader $skillDir
-pwsh -NoProfile -File "$skillDir\scripts\setup_runtime.ps1" -Python python
-pwsh -NoProfile -File "$skillDir\scripts\run_bilibili.ps1" -Doctor
+### 手动安装
+
+需要 Git 和 Python 3.11–3.14。
+
+```text
+git clone https://github.com/panzehui-gh/bilibili-video-reader <skills目录>/bilibili-video-reader
+cd <skills目录>/bilibili-video-reader
+python scripts/setup_runtime.py
+python scripts/run.py doctor
 ```
 
-`-Python` 可以填写 Python 命令或解释器的完整路径；不能使用无法启动解释器的 Windows Store 占位入口。
+常见的 skills 目录：
 
-安装脚本会在 `runtime/` 创建独立环境，按固定版本安装 Python 依赖，下载并校验 FFmpeg、YAMNet，以及多语言 Whisper small 模型。`-SkipModels` 可延后下载模型；语音与声音分类运行前仍须补齐。安装后按宿主应用需要刷新技能发现。
+| 助手 | 目录 |
+| --- | --- |
+| Claude Code | `~/.claude/skills/` |
+| Codex CLI | `~/.codex/skills/` |
+| Gemini CLI | `~/.gemini/skills/` |
+| 其他支持 Agent Skills 的工具 | 各自的 skills 目录，很多也读 `~/.agents/skills/` |
 
-仓库不包含虚拟环境、二进制程序、模型权重、视频素材或本机私人路径。下载地址与校验值在 [assets/downloads.json](assets/downloads.json)；上游文件更新导致校验失败时，应先检查来源再更新清单，不能跳过校验。
+`setup_runtime.py` 会在 `runtime/` 里建立独立的 Python 环境、安装依赖，并下载 FFmpeg（仅 Windows）和语音模型，全部按 [assets/downloads.json](assets/downloads.json) 校验。加 `--skip-models` 可以不下载语音模型（约 460 MB），这时摘要模式只识别画面字幕。macOS/Linux 请先安装 FFmpeg（`brew install ffmpeg` 或 `apt install ffmpeg`）；没有的话会自动改用 `imageio-ffmpeg`。
+
+### 网页版（claude.ai、ChatGPT、Gemini）
+
+运行 `python scripts/package_skill.py` 生成 `dist/bilibili-video-reader.zip`，然后在对应平台的 Skills 页面上传。具体位置、限制和交付文件的方式见 [references/platforms.md](references/platforms.md)。claude.ai 需要先在设置里开启“代码执行与文件创建”。
 
 ## 使用
 
-对助手说：
+直接把 B 站链接发给助手，例如“帮我看看这个视频”。也可以直接说“用摘要模式”或“用临摹模式”。
 
-> 使用 bilibili-video-reader 分析这个 B 站链接，结合画面、原声和音乐音效说明内容，并区分实际核对到的证据与推测。
+也可以手动运行：
 
-也可以直接运行：
-
-```powershell
-pwsh -NoProfile -File "$skillDir\scripts\run_bilibili.ps1" `
-  -Url "<B站视频链接>" -Mode full -OutDir ".\results"
+```text
+python scripts/run.py summary  --url "<B站链接>" --out-dir ./results
+python scripts/run.py estimate --url "<B站链接>" --fps 12
+python scripts/run.py linmo    --url "<B站链接>" --focus art   --fps 12 --out-dir ./results
+python scripts/run.py linmo    --url "<B站链接>" --focus photo --fps 12 --out-dir ./results
 ```
 
-| 参数 | 用途 |
+| 参数 | 作用 |
 | --- | --- |
-| `-Mode full` | 默认：字幕、画面、原声和声音分析 |
-| `-Mode visual` | 画面采样与场景变化候选 |
-| `-Mode speech` | 本地原声转写 |
-| `-Mode sound` | 音乐/音效候选和声学变化 |
-| `-Mode subtitles` | 平台字幕及元数据 |
-| `-FocusSeconds 12.5` | 聚焦某时刻，并保存该时刻的截图 |
-| `-SourceMedia ".\media\video.mp4"` | 复用已下载视频；本地输入可以不传 URL |
-| `-SpeechLanguage en` | 有依据时指定原声语言，默认自动识别 |
-| `-VerifySpeech` | 另存不启用 VAD 的转写复核，保留两版 |
-| `-OutDir ".\results"` | 输出位置 |
-| `-Doctor` | 检查运行环境是否就绪 |
+| `--source-media <文件>` | 处理已经下载好的视频，不再联网下载 |
+| `--fps <数字>` | 抽帧频率；摘要模式默认 4 或 2，临摹模式默认 12 |
+| `--focus art/photo` | 临摹模式侧重美术还是摄影 |
+| `--no-asr` | 不做语音识别，速度更快 |
+| `--keep-duplicates` | 临摹模式保留和前一帧相同的帧 |
 
-## 读取结果与验证范围
+Windows 也可以用 `scripts/run_bilibili.ps1 -Mode summary|linmo -Focus art|photo -Fps 12`。旧版的证据模式（含音乐和音效分析）仍然可用：`python scripts/run.py evidence --url ... --mode full`。
 
-先读 `summary.json`（`schema_version: 2`），分别检查元数据、下载、字幕、画面、原声和声音阶段。部分成功应按实际状态报告。
+每次运行都会生成 `summary.json`，记录每个阶段的状态和产物位置。字段说明见 [references/output-map.md](references/output-map.md)，临摹模式的分析清单见 [references/linmo-mode.md](references/linmo-mode.md)。
 
-`subtitle_transcript_path` 是平台字幕；`speech_transcript_path` 和 `speech_result_path` 是独立原声 ASR。`frames`、`scene_candidates` 以及声音时间线用于核对时间关系。
+## 参考耗时（Windows 笔记本，仅 CPU，含下载）
 
-**助手必须实际打开相关图片，才能描述画面和解释音画配合。** 脚本负责准备证据，不会仅凭场景变化分数自动理解画面。
+| 视频 | 模式 | 耗时 |
+| --- | --- | --- |
+| 1 分钟，内嵌字幕 | 摘要（每秒 4 帧） | 约 25 秒 |
+| 12 分钟，内嵌字幕 | 摘要（每秒 2 帧） | 约 4 分钟 |
+| 2 分 24 秒，绘画 | 临摹·美术（每秒 12 帧，保留 1221 帧，102 张拼图） | 约 50 秒 |
+| 1 分 51 秒，旅拍 | 临摹·摄影（每秒 12 帧，保留 1292 帧，108 张拼图） | 约 30 秒 |
 
-- 默认抽帧属于采样，不表示完整看过每一瞬间。
-- ASR 是机器识别，不等于人工逐字听校；歌声、合成音和重叠声音可能导致漏词或误识别。
-- 声音分类分数不是已确认的乐器、音效来源或曲名；瞬态峰值不能一律称为界面提示音。
-- 登录、地区限制、缺字幕或平台风控可能导致部分阶段失败；不会自动读取浏览器 Cookie 或绕过访问限制。
-- 本地 Windows 流程已验证；公开仓库的全新安装脚本仅做静态检查，Claude Code 运行及其他系统适配请自行验证。
+以上是本地处理时间。临摹模式的 token 消耗主要来自 AI 看拼图：每张约 1,500 token，100 张约 15 万 token。
 
-参见 [SKILL.md](SKILL.md)、[产物说明](references/output-map.md)、[音画分析方法](references/audio-visual-analysis.md)和[本地运行环境](references/local-runtime.md)。
+## 限制
+
+- 文字识别和语音识别都是机器结果，可能有错字。专有名词以画面字幕为准。
+- 运镜和完成度是程序根据画面推算的，仅作参考；最终以 AI 看图的判断为准。
+- 需要登录、会员、或有地区限制的视频，不会读取浏览器 Cookie，也不会绕过限制。可以自己下载后用 `--source-media` 处理。
+- B 站改接口时，下载可能报 403/412。先升级 yt-dlp 再试，方法见 [references/local-runtime.md](references/local-runtime.md)。
+- 请尊重原作者：摘要和全文仅供个人学习；发布临摹或仿拍作品时，建议注明参考来源。
 
 ## 来源与许可
 
-本项目基于 [yichen11818/bilibili-video-reader](https://github.com/yichen11818/bilibili-video-reader)，本地音画整合、安装配置和多语言文档由 **PAN ZEHUI** 维护。
+本项目基于 [yichen11818/bilibili-video-reader](https://github.com/yichen11818/bilibili-video-reader)。摘要模式、临摹模式、本地音画处理、跨平台安装和多语言文档由 **PAN ZEHUI** 维护。
 
-检查时上游未提供 LICENSE，本仓库不会为上游内容擅自声明全仓 MIT 许可。第三方工具和模型继续适用各自许可，详情见 [SOURCE_NOTICES.md](SOURCE_NOTICES.md)。
+检查时上游仓库没有 `LICENSE` 文件，因此本仓库不对上游内容擅自声明全仓 MIT 许可。第三方工具和模型继续适用各自的许可，详见 [SOURCE_NOTICES.md](SOURCE_NOTICES.md)。运行时下载的文件不在本仓库中再分发。

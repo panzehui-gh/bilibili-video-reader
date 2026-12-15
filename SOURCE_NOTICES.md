@@ -19,6 +19,9 @@ this source repository. Consult each project's own terms:
 - [YAMNet ONNX conversion](https://huggingface.co/audiomagic/yamnet-onnx)
   and [Google's YAMNet source](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)
 - NumPy and ONNX Runtime, installed from their package distributions
+- [RapidOCR](https://github.com/RapidAI/RapidOCR) with the PP-OCR models it bundles
+  (from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)), OpenCV and Pillow,
+  installed from PyPI
 
 No user video, original soundtrack, transcript, screenshot, browser session,
 credential, model weights, or machine-specific virtual environment is included.

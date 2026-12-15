@@ -1,41 +1,49 @@
-# 本机运行环境
+# 运行环境
 
-## 从仓库首次安装
+## 安装（Windows / macOS / Linux）
 
-公开仓库只保存源代码与下载清单，不包含 `runtime/`。在 Windows x64、PowerShell 7 和可运行的 Python 环境中执行：
+需要 Python 3.11–3.14，且能访问 PyPI 和 Hugging Face。在 skill 目录下运行：
 
-```powershell
-pwsh -NoProfile -File "$skillRoot\scripts\setup_runtime.ps1" -Python python
-pwsh -NoProfile -File "$skillRoot\scripts\run_bilibili.ps1" -Doctor
+```text
+python scripts/setup_runtime.py            # 创建 runtime/venv，安装依赖，下载模型
+python scripts/run.py doctor               # 检查是否就绪
 ```
 
-本次已有环境使用 Python 3.14 x64。新机器须重建虚拟环境。`setup_runtime.ps1` 首次安装需要联网；本地既有流水线经过视频验证，仓库安装脚本仅做静态检查，需在目标宿主中验证。
+- `--skip-models`：不下载 Whisper 语音模型（约 460 MB）和 YAMNet。这样摘要模式只识别画面字幕和画面文字，临摹模式不受影响。
+- `--no-venv`：直接装进当前 Python，适合 claude.ai、ChatGPT 等云端沙盒。
+- `--python <解释器>`：指定用哪个 Python 创建 venv。不要用 Windows 应用商店的 `python` 占位入口。
 
-脚本读取 `assets/downloads.json`，验证下载文件的 SHA-256。若上游版本变化导致不匹配，先检查新文件和来源，再更新清单，不能移除校验。`-SkipModels` 可延后模型下载。
+Windows 会下载并校验固定版本的 FFmpeg（Gyan 构建）。macOS/Linux 优先用系统 FFmpeg（例如 `brew install ffmpeg`、`apt install ffmpeg`）；没有的话，用 `imageio-ffmpeg` 自带的 ffmpeg，这时没有 ffprobe，程序会改为解析 ffmpeg 的输出。
 
-正常使用 `scripts/run_bilibili.ps1`，无需激活环境或配置系统 PATH。
+所有下载地址和 SHA-256 记录在 `assets/downloads.json`。如果校验失败，先核对上游文件再更新清单，不能跳过校验。
 
-```powershell
-& "$skillRoot\scripts\run_bilibili.ps1" -Doctor
-```
+## 目录
 
-运行环境位于 skill 自己的 `runtime/`：
+| 路径 | 内容 |
+| --- | --- |
+| `runtime/venv/` | 专用 Python 环境（Windows：`Scripts/python.exe`，其他：`bin/python`） |
+| `runtime/ffmpeg/` | Windows 的 ffmpeg/ffprobe |
+| `runtime/models/whisper-small/` | 本地多语言语音识别模型 |
+| `runtime/yamnet/` | 声音事件分类（只有旧的证据模式用到） |
+| `runtime-info.json` | 安装时间、平台、各组件版本和来源 |
 
-- `venv/Scripts/python.exe`：专用 Python 环境。
-- `ffmpeg/ffmpeg.exe` 与 `ffmpeg/ffprobe.exe`：解码、抽帧、音轨提取。
-- `models/whisper-small/`：本地多语言 Whisper 模型。
-- `yamnet/yamnet.onnx` 与 `yamnet_class_map.csv`：本地声音候选分类。
-- `runtime-info.json`：来源、安装版本及校验记录。
+文字识别用 RapidOCR（PP-OCR 模型已打包在 wheel 里，不需要另外下载）。画面测量用 OpenCV 和 NumPy，拼图用 Pillow。
 
-这套环境已在当前 Windows 电脑验证；不声称可直接复制到其他操作系统。Python 基础解释器路径记录在 `runtime/venv/pyvenv.cfg`，不是历史聊天目录。若基础解释器被移除，可用现有兼容 Python 重建此 venv，并按 `scripts/requirements-local.txt` 修复依赖；不要用 WindowsApps 的占位 Python 启动器。
+## 依赖文件
 
-ASR 将 FFmpeg 解码的 PCM 波形直接传入 faster-whisper，避开本次出现的 PyAV `metadata_errors` 兼容问题。语言自动识别；只有明确指定时才固定语言。原声、平台字幕分别落盘。
+- `scripts/requirements.txt`：各平台通用的版本范围。
+- `scripts/requirements-local.txt`：在 Windows x64 / Python 3.14 上验证过的精确版本。Windows 安装时优先使用；失败时退回 `requirements.txt`。
 
-模型和工具已经就位时，日常分析不需要重新下载模型。若组件缺失，先用 `-Doctor` 定位缺项，再在当前任务授权范围内修复。
+## 常见问题
 
-来源记录：
+- **下载报 403、412 或 567**：B 站改了接口或在限流。先升级 yt-dlp（`runtime/venv` 里 `python -m pip install -U yt-dlp`），过几分钟再试。仍然失败时，请用户提供视频文件，改用 `--source-media`。
+- **需要登录或会员才能看的视频**：不读取浏览器 Cookie。请用户自己下载后提供文件。
+- **`doctor` 显示 `summary_speech: false`**：缺少语音模型，摘要模式会跳过语音识别。运行 `setup_runtime.py`（不加 `--skip-models`）即可补上。
+- **基础 Python 被卸载**：venv 会失效。删除 `runtime/venv` 后重新运行 `setup_runtime.py`。
 
-- yt-dlp、faster-whisper、NumPy、ONNX Runtime：固定版本见 requirements-local.txt。
-- FFmpeg：来自 [FFmpeg 官方下载页推荐的 Gyan Windows 构建](https://ffmpeg.org/download.html)。
+## 来源
+
+- yt-dlp、RapidOCR、OpenCV、Pillow、NumPy、ONNX Runtime、faster-whisper：PyPI。
+- FFmpeg（Windows）：[FFmpeg 官网推荐的 Gyan 构建](https://ffmpeg.org/download.html)。
 - 语音模型：[Systran/faster-whisper-small](https://huggingface.co/Systran/faster-whisper-small)。
-- 声音模型：[audiomagic/yamnet-onnx](https://huggingface.co/audiomagic/yamnet-onnx)，Google YAMNet 的 ONNX 导出；程序校验模型 SHA-256。
+- 声音模型：[audiomagic/yamnet-onnx](https://huggingface.co/audiomagic/yamnet-onnx)（Google YAMNet 的 ONNX 导出）。

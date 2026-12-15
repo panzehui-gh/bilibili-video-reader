@@ -1,6 +1,6 @@
 interface:
-  display_name: "B站视频音画读取"
-  short_description: "读取B站视频字幕、抽帧与原声音轨，分析讲解、音乐、提示音及音画对应"
-  default_prompt: "使用 $bilibili-video-reader 读取这个B站链接，结合实际画面、原声转写和本地声音分析回答我的问题，并说明核查范围。"
+  display_name: "B站视频阅读（摘要 / 临摹）"
+  short_description: "摘要模式：识别字幕生成全文记事本并总结；临摹模式：高频抽帧分析绘画技法或摄影运镜调色"
+  default_prompt: "使用 $bilibili-video-reader 看这个B站链接：先介绍摘要模式和临摹模式，问我要哪一种。"
 policy:
   allow_implicit_invocation: true

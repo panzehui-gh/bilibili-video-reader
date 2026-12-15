@@ -1,6 +1,28 @@
 # 产物与证据入口
 
-先读入口返回的 `summary.json`，当前 `schema_version` 是 `2`。本次运行位置和每个视频项的绝对路径由 manifest 指定，不能假设旧版 `output/bilibili/` 或之前聊天目录仍存在。
+## 摘要模式 / 临摹模式（`schema_version: 3`）
+
+`run.py summary` 和 `run.py linmo` 输出的 `summary.json` 是扁平结构，一次只处理一个视频：
+
+| 字段 | 含义 |
+| --- | --- |
+| `status` | `complete` / `partial` / `failed`；失败时看 `error` 和 `hint` |
+| `stages` | 每个阶段的状态：摘要模式有 `platform_subtitles`、`ocr`、`speech`；临摹模式有 `frames`、`sheets`、`measure`、`speech` |
+| `metadata` | 标题、UP 主、时长、发布日期、链接 |
+| `media_path` | 下载的视频，可以用 `--source-media` 复用 |
+| `notes_path` | 摘要模式：`<标题>-全文.txt` |
+| `text_source` | 全文主要来源：`platform`（CC 字幕）/ `ocr`（画面字幕）/ `asr`（语音识别）/ `none` |
+| `keyframe_sheets` | 摘要模式：关键帧拼图（每张最多 16 格） |
+| `copyright_notice` | 摘要模式：版权提醒原文 |
+| `sheets`、`frame_dir`、`analysis_md` 等 | 临摹模式，见 [linmo-mode.md](linmo-mode.md) |
+
+`ocr-subtitles.json` 里有字幕区位置（`band`）、每条字幕的起止时间和置信度、画面文字，以及采样帧数和识别次数。
+
+---
+
+## 旧的证据模式（`schema_version: 2`）
+
+以下是 `run.py evidence` 的说明。先读入口返回的 `summary.json`，`schema_version` 是 `2`。本次运行位置和每个视频项的绝对路径由 manifest 指定，不能假设旧版 `output/bilibili/` 或之前聊天目录仍存在。
 
 ## 读取顺序
 

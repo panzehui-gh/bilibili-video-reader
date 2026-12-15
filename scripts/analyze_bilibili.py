@@ -12,6 +12,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+import common
 import read_bilibili_video as reader
 
 
@@ -27,7 +28,7 @@ def command(args):
 
 
 def probe(media, runtime):
-    result = command([runtime / "ffmpeg/ffprobe.exe", "-v", "error", "-show_entries",
+    result = command([common.require_tool("ffprobe"), "-v", "error", "-show_entries",
                       "format=duration:stream=codec_type,sample_rate,channels", "-of", "json", media])
     data = json.loads(result.stdout)
     raw_duration = data.get("format", {}).get("duration")
@@ -42,17 +43,18 @@ def doctor(runtime):
     packages = {}
     for name in ("yt_dlp", "faster_whisper", "numpy", "onnxruntime"):
         packages[name] = importlib.util.find_spec(name) is not None
-    paths = ["ffmpeg/ffmpeg.exe", "ffmpeg/ffprobe.exe", "models/whisper-small/model.bin",
+    paths = ["models/whisper-small/model.bin",
              "models/whisper-small/config.json", "models/whisper-small/tokenizer.json", "models/whisper-small/vocabulary.txt",
              "yamnet/yamnet.onnx", "yamnet/yamnet_class_map.csv"]
     files = {p: (runtime / p).is_file() for p in paths}
+    files.update({t: bool(common.find_tool(t)) for t in ("ffmpeg", "ffprobe")})
     return {"ready": all(packages.values()) and all(files.values()), "python": sys.executable,
             "runtime_dir": str(runtime), "packages": packages, "files": files, "cloud_api_used": False}
 
 
 def scene_candidates(media, runtime, duration, limit=16):
     # Differences at 2 fps suggest locations to inspect, not verified scene cuts.
-    result = command([runtime / "ffmpeg/ffmpeg.exe", "-hide_banner", "-nostats", "-i", media,
+    result = command([common.require_tool("ffmpeg"), "-hide_banner", "-nostats", "-i", media,
                       "-vf", "fps=2,scale=320:-2,select='gt(scene,0.18)',showinfo", "-an", "-f", "null", "-"])
     values = sorted(set(float(x) for x in re.findall(r"pts_time:([0-9.]+)", result.stderr)))
     values = [t for t in values if t > .25 and (duration is None or t < duration)]
@@ -144,7 +146,7 @@ def process_item(entry, index, item_url, args, runtime, run_dir):
             if focus is not None and (media_info["duration_seconds"] is None or focus < media_info["duration_seconds"]):
                 if not any(abs(focus - f["timestamp_seconds"]) < .02 for f in frames):
                     anchor = item_dir / "frames" / f"focus-anchor-{round(focus*1000):09d}ms.jpg"
-                    command([runtime / "ffmpeg/ffmpeg.exe", "-v", "error", "-y", "-ss", focus, "-i", media,
+                    command([common.require_tool("ffmpeg"), "-v", "error", "-y", "-ss", focus, "-i", media,
                              "-frames:v", "1", "-vf", f"scale={args.frame_width}:-2", "-q:v", "4", anchor])
                     if anchor.is_file():
                         frames.append({"path": str(anchor), "timestamp_seconds": focus,
@@ -159,7 +161,7 @@ def process_item(entry, index, item_url, args, runtime, run_dir):
                 if any(abs(t - f["timestamp_seconds"]) < .3 for f in frames):
                     continue
                 path = extra / f"candidate-{i+1:02d}-{round(t*1000):09d}ms.jpg"
-                command([runtime / "ffmpeg/ffmpeg.exe", "-v", "error", "-y", "-ss", t, "-i", media,
+                command([common.require_tool("ffmpeg"), "-v", "error", "-y", "-ss", t, "-i", media,
                          "-frames:v", "1", "-vf", f"scale={args.frame_width}:-2", "-q:v", "4", path])
                 if path.is_file():
                     frames.append({"path": str(path), "timestamp_seconds": t, "timestamp_label": reader.format_timestamp(t), "origin": "scene_candidate"})
@@ -179,8 +181,8 @@ def process_item(entry, index, item_url, args, runtime, run_dir):
     wav, event_wav = item_dir / "original-stereo.wav", item_dir / "audio-16khz.wav"
     if (needs_speech or needs_sound) and media_info["has_audio"]:
         try:
-            command([runtime / "ffmpeg/ffmpeg.exe", "-v", "error", "-y", "-i", media, "-vn", "-c:a", "pcm_s16le", wav])
-            command([runtime / "ffmpeg/ffmpeg.exe", "-v", "error", "-y", "-i", media, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", event_wav])
+            command([common.require_tool("ffmpeg"), "-v", "error", "-y", "-i", media, "-vn", "-c:a", "pcm_s16le", wav])
+            command([common.require_tool("ffmpeg"), "-v", "error", "-y", "-i", media, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", event_wav])
             result["original_audio_path"], result["event_audio_path"] = str(wav), str(event_wav)
         except Exception as error:
             failed("audio", error)

@@ -1,0 +1,10 @@
+# Version ranges for any OS / Python 3.11-3.14. requirements-local.txt is the exact Windows lock.
+yt-dlp>=2026.12.12
+numpy>=1.26
+pillow>=10.1
+rapidocr>=3.4
+opencv-python-headless>=4.9
+onnxruntime>=1.18
+faster-whisper>=1.1
+huggingface_hub>=0.24
+imageio-ffmpeg>=0.5; sys_platform != "win32"

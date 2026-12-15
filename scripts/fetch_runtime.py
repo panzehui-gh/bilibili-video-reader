@@ -35,14 +35,13 @@ def main():
     parser.add_argument("--runtime-dir", type=Path)
     parser.add_argument("--skip-models", action="store_true")
     args = parser.parse_args()
-    if sys.platform != "win32":
-        parser.error("The packaged launcher currently targets Windows x64; adapt executable paths before using another OS.")
     root = Path(__file__).resolve().parent.parent
     runtime = (args.runtime_dir or root / "runtime").expanduser().resolve()
     manifest = json.loads((root / "assets/downloads.json").read_text(encoding="utf-8"))
     ffmpeg = manifest["ffmpeg"]
     target_dir = runtime / "ffmpeg"
-    binaries_ready = all((target_dir / name).is_file() and digest(target_dir / name) == sha for name, sha in ffmpeg["binaries"].items())
+    # Windows gets a checksum-pinned FFmpeg build; macOS/Linux use the system FFmpeg or imageio-ffmpeg.
+    binaries_ready = sys.platform != "win32" or all((target_dir / name).is_file() and digest(target_dir / name) == sha for name, sha in ffmpeg["binaries"].items())
     if not binaries_ready:
         bundle = runtime / "downloads/ffmpeg-essentials.zip"
         fetch(ffmpeg["url"], bundle, ffmpeg["sha256"])
@@ -70,7 +69,12 @@ def main():
             snapshot_download(whisper["repo_id"], local_dir=str(whisper_dir), allow_patterns=whisper["files"], token=False)
         if digest(whisper_dir / "model.bin") != whisper["model_sha256"]:
             raise RuntimeError("Whisper model checksum changed; review the upstream model before updating the manifest.")
-    versions = {name: importlib.metadata.version(name) for name in ("yt-dlp", "faster-whisper", "numpy", "onnxruntime")}
+    versions = {}
+    for name in ("yt-dlp", "faster-whisper", "numpy", "onnxruntime", "rapidocr", "pillow", "opencv-python-headless"):
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            versions[name] = None
     record = {"configured_at_utc": datetime.now(timezone.utc).isoformat(), "platform": sys.platform,
               "python": sys.version, "versions": versions, "models_deferred": args.skip_models,
               "sources": manifest, "default_inference": "local", "auto_cloud_fallback": False}

@@ -2,93 +2,114 @@
 
 [English](README.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-Bilibili の動画を、字幕、抽出した画像、原音声の文字起こし、音の分析から読み取る Agent Skill です。エージェントが内容を確かめ、時刻とともに説明できるように、必要なデータをローカルで用意します。
+AI アシスタントに Bilibili（B站）の動画を「見て」もらうための Agent Skill です。B站のリンクを送ると、アシスタントはまず 2 つのモードを説明し、どちらを使うか尋ねます。
 
-**Windows 上でのローカル実行は確認済みです。** Codex と Claude Code での利用を想定していますが、Claude Code 内での動作はまだ検証していません。macOS と Linux では、Windows 用の起動スクリプトや実行ファイルのパスを変更する必要があります。
+| | 要約モード（摘要模式） | 模写モード（临摹模式） |
+| --- | --- | --- |
+| 向いている用途 | 動画の内容を知りたいとき | 描き方や撮り方を学びたいとき |
+| フレーム抽出 | 10 分以内は毎秒 4 フレーム、それより長い動画は毎秒 2 フレーム。すべてローカルで認識 | 標準で毎秒 12 フレーム（変更可） |
+| 得られるもの | 全文を書き起こしたテキストファイルと内容の要約 | タイムスタンプ付きのコンタクトシートを 1 枚ずつ分析。絵の動画は画風・比率・影・明暗・配色・描画の細部、撮影の動画はカメラワーク・カット割り・カラーグレーディング・コントラスト・彩度・シャープネス・暗部 |
+| トークン消費 | 少ない：アシスタントが読むのは文字と 1〜2 枚のキーフレーム画像だけ | 多い：動画が長いほど、抽出頻度が高いほど増える。開始前に見積もりを示して確認を取る |
 
-## できること
+要約モードでは、ファイルを渡したあとに「この内容は個人の学習専用で、転送や商用利用はできません。必要な場合は元の投稿者に許可を取ってください」と注意を添えます。
 
-- 公開された `bilibili.com`・`b23.tv` のリンクから、動画情報と取得可能な字幕を読み込みます。
-- 時刻付きの画像と画面変化の候補を抽出し、スライド、操作画面、実演、場面を確認できます。
-- 原音声をローカルの多言語 Whisper で文字起こしします。言語は自動判定し、区間・単語の時刻を保存します。プラットフォームの字幕とは別に扱います。
-- ローカルの YAMNet による音の分類候補、波形、音響指標、時系列の分析結果を作成します。
-- 動画ごと・処理段階ごとの状態と出力先を `summary.json` に記録します。取得した動画は、後の確認にも使えるように残します。
+## 仕組み
 
-通常の処理に追加のモデル API は不要で、クラウドへ自動的に切り替えることもありません。初回設定時にはツールやモデルをダウンロードし、動画リンクの読み込み時には Bilibili にアクセスします。設定後は、取得済みの動画をローカルで処理できます。
+- **字幕**：B站の CC 字幕を優先します。ない場合は、ローカルの文字認識（RapidOCR）で画面に焼き込まれた字幕を読み取ります。字幕エリア以外のタイトルカードや板書も読み取り、〔画面文字〕と表示します。
+- **ナレーション**：ローカルの Whisper モデルで元の音声を文字起こしします。字幕がない動画ではこれを全文として使い、字幕がある動画では字幕のない発話部分を補い、〔语音识别〕（音声認識）と表示します。
+- **模写用シート**：指定した頻度でフレームを抽出し、直前とほぼ同じフレームを除いて、12 フレームごとにタイムスタンプ付きの 1 枚にまとめます。
+- **画面の計測**（模写モード）：
+  - 撮影：カットを自動で検出し、各カットのカメラの動く方向と速さを推定します。あわせて明るさ・コントラスト・彩度・色かぶり、暗部と明部それぞれの色味を測ります。
+  - 絵：キャンバスの範囲を検出し、完成度およそ 10/30/50/70/90% の時点と完成画の画像を切り出します。そのうえで明暗の分布、主な色相、カラーコード付きのパレットを計算します。
 
-## 必要な環境とインストール
+処理はすべてローカルで行います。クラウドのモデルは使わず、動画をアップロードすることもありません。
 
-現在の起動スクリプトは **Windows x64・PowerShell 7 用**です。確認済みのローカル環境では Python 3.14 x64 を使っています。Git と実際に起動できる Python を用意し、利用するエージェントに合わせて保存先を選びます。
+## 動作確認の範囲
 
-```powershell
-# Codex
-$skillDir = Join-Path $HOME ".codex\skills\bilibili-video-reader"
+- **Windows 11 + Claude Code**：両モードを実際の動画で確認済みです。1 分と 12 分の字幕付き動画、厚塗りの描画動画、シネマ風の旅行動画で試しました。
+- **macOS / Linux**：クロスプラットフォーム用のセットアップと起動スクリプトは用意しましたが、実機ではまだ動かしていません。
+- **claude.ai、ChatGPT、Gemini などのウェブ版**：各社が公開している Skills のアップロード手順に沿って説明を書きましたが、未検証です。これらのクラウド環境は通常 B站から直接ダウンロードできないため、動画を自分でダウンロードしてアップロードしてください。プログラムを実行できないチャット専用の環境では、アップロードされた動画をそのまま見る簡易的な方法に切り替えます。
 
-# Claude Code の場合は、代わりにこちらを指定
-# $skillDir = Join-Path $HOME ".claude\skills\bilibili-video-reader"
+## インストール
 
-git clone https://github.com/panzehui-gh/bilibili-video-reader $skillDir
-pwsh -NoProfile -File "$skillDir\scripts\setup_runtime.ps1" -Python python
-pwsh -NoProfile -File "$skillDir\scripts\run_bilibili.ps1" -Doctor
+### かんたんな方法：AI にインストールしてもらう
+
+Agent Skills に対応し、コマンドを実行できるアシスタント（Claude Code、Codex、Gemini CLI など）に、次のように送ってください。
+
+> B站動画を読む skill をインストールしてください。https://github.com/panzehui-gh/bilibili-video-reader を個人用の skills フォルダーに clone し（フォルダー名は必ず bilibili-video-reader にする）、そのフォルダーで `python scripts/setup_runtime.py` を実行してください。最後に `python scripts/run.py doctor` を実行して ready が true になっているか確認し、結果を教えてください。
+
+### 手動でインストール
+
+Git と Python 3.11〜3.14 が必要です。
+
+```text
+git clone https://github.com/panzehui-gh/bilibili-video-reader <skillsフォルダー>/bilibili-video-reader
+cd <skillsフォルダー>/bilibili-video-reader
+python scripts/setup_runtime.py
+python scripts/run.py doctor
 ```
 
-`-Python` には、利用可能な Python コマンドまたは実行ファイルのパスを指定できます。Python が起動しない Windows Store の案内用コマンドでは実行できません。
+主な skills フォルダー：
 
-設定スクリプトは `runtime/venv` を作り、`scripts/requirements-local.txt` の依存パッケージを入れます。また、FFmpeg と YAMNet をダウンロードして検証し、多言語 Whisper の small モデルを取得します。モデルの取得を後回しにする場合は `-SkipModels` を指定できます。その場合、音声認識や音の分類を使う前にモデルを用意してください。必要に応じて、利用するアプリの skill 読み込みを更新します。
+| アシスタント | フォルダー |
+| --- | --- |
+| Claude Code | `~/.claude/skills/` |
+| Codex CLI | `~/.codex/skills/` |
+| Gemini CLI | `~/.gemini/skills/` |
+| そのほかの Agent Skills 対応ツール | 各ツールの skills フォルダー。多くは `~/.agents/skills/` も読み込みます |
 
-実行環境、バイナリ、モデルの重み、ユーザーの動画・音声、個人の環境に固有のパスは、このリポジトリに含めていません。
+`setup_runtime.py` は `runtime/` に専用の Python 環境を作って依存パッケージを入れ、FFmpeg（Windows のみ）と音声モデルをダウンロードします。すべて [assets/downloads.json](assets/downloads.json) で検証します。`--skip-models` を付けると音声モデル（約 460 MB）を省きます。この場合、要約モードは画面の字幕だけを読み取ります。macOS/Linux では先に FFmpeg を入れてください（`brew install ffmpeg` または `apt install ffmpeg`）。入っていなければ `imageio-ffmpeg` を自動で使います。
+
+### ウェブ版（claude.ai、ChatGPT、Gemini）
+
+`python scripts/package_skill.py` を実行して `dist/bilibili-video-reader.zip` を作り、各サービスの Skills ページからアップロードします。アップロード先、制限、ファイルの受け取り方は [references/platforms.md](references/platforms.md) にまとめました。claude.ai では、先に設定で「コード実行とファイル作成」をオンにしてください。
 
 ## 使い方
 
-エージェントには、例えば次のように依頼できます。
+B站のリンクをアシスタントに送るだけです（例：「この動画を見て」）。「要約モードで」「模写モードで」と直接指定することもできます。
 
-> bilibili-video-reader の skill でこの Bilibili 動画を調べてください。画面、原音声、音の変化を確認し、どの範囲を実際に確認したかも説明してください。
+自分で実行する場合：
 
-URL の部分を置き換えて、起動スクリプトを直接実行することもできます。
-
-```powershell
-pwsh -NoProfile -File "$skillDir\scripts\run_bilibili.ps1" `
-  -Url "<Bilibili の URL>" -Mode full -OutDir ".\results"
+```text
+python scripts/run.py summary  --url "<B站のリンク>" --out-dir ./results
+python scripts/run.py estimate --url "<B站のリンク>" --fps 12
+python scripts/run.py linmo    --url "<B站のリンク>" --focus art   --fps 12 --out-dir ./results
+python scripts/run.py linmo    --url "<B站のリンク>" --focus photo --fps 12 --out-dir ./results
 ```
 
 | オプション | 用途 |
 | --- | --- |
-| `-Mode full` | 字幕、画像、原音声の認識、音の分析を行います。既定値です |
-| `-Mode visual` | 抽出画像と画面変化の候補を確認します |
-| `-Mode speech` | 原音声をローカルで文字起こしします |
-| `-Mode sound` | 音楽や音の分類候補と音響的な変化を調べます |
-| `-Mode subtitles` | 字幕などのテキストを取得します |
-| `-FocusSeconds 12.5` | 指定した時刻の周辺を中心に画面を確認します |
-| `-SourceMedia ".\media\video.mp4"` | 取得済みの動画を使います。ローカル入力なら URL は不要です |
-| `-SpeechLanguage en` | 言語が分かっている場合に、自動判定の代わりに指定します |
-| `-VerifySpeech` | 音声区間検出を使わない認識結果も作り、最初の結果と両方を残します |
-| `-OutDir ".\results"` | 出力先を指定します |
-| `-Doctor` | ローカルの実行環境が使える状態か確認します |
+| `--source-media <ファイル>` | ダウンロード済みの動画を処理する（ネット接続なし） |
+| `--fps <数値>` | 抽出頻度。要約モードは標準で 4 または 2、模写モードは 12 |
+| `--focus art/photo` | 模写モードで絵と撮影のどちらに重点を置くか |
+| `--no-asr` | 音声認識を省いて速くする |
+| `--keep-duplicates` | 模写モードで直前と同じフレームも残す |
 
-ダウンロードした動画は保持します。出力先は `summary.json` に記録されるため、追加の質問では `-SourceMedia` で再利用できます。
+Windows では `scripts/run_bilibili.ps1 -Mode summary|linmo -Focus art|photo -Fps 12` も使えます。以前の証拠モード（音楽・効果音の分析を含む）も引き続き使えます：`python scripts/run.py evidence --url ... --mode full`。
 
-## 結果の確認
+実行するたびに `summary.json` が作られ、各段階の状態と出力先が記録されます。項目の説明は [references/output-map.md](references/output-map.md)、模写モードの分析チェックリストは [references/linmo-mode.md](references/linmo-mode.md) にあります。
 
-最初に `summary.json`（`schema_version: 2`）を開きます。各項目の `status` と、`metadata`、`download`、`subtitles`、`visual`、`speech`、`sound` の各段階を確認してください。一部だけ成功した場合は、その範囲を明示します。
+## 処理時間の目安（Windows ノート PC、CPU のみ、ダウンロード込み）
 
-プラットフォームの字幕は `subtitle_transcript_path`、原音声の認識結果は `speech_transcript_path` と `speech_result_path` に分かれています。時刻付きの `frames`、画面変化の `scene_candidates`、音の分析結果の `audio_timeline_path`、`event_tags_path`、`transient_candidates_path` も記録します。
+| 動画 | モード | 時間 |
+| --- | --- | --- |
+| 1 分、焼き込み字幕 | 要約（毎秒 4 フレーム） | 約 25 秒 |
+| 12 分、焼き込み字幕 | 要約（毎秒 2 フレーム） | 約 4 分 |
+| 2 分 24 秒、イラスト | 模写・絵（毎秒 12 フレーム、1,221 フレームを残し 102 枚のシート） | 約 50 秒 |
+| 1 分 51 秒、旅行動画 | 模写・撮影（毎秒 12 フレーム、1,292 フレームを残し 108 枚のシート） | 約 30 秒 |
 
-**画面や音との対応を説明する前に、エージェントは対象の画像を実際に開いて確認する必要があります。** 画面変化の数値だけでは、その場面の内容は分かりません。確認した画像と原音声の結果を時刻で照合し、どこで映像と音が対応しているかを説明します。
+これはローカルでの処理時間です。模写モードのトークン消費はほとんどがシートの閲覧によるもので、1 枚あたり約 1,500 トークン、100 枚で約 15 万トークンです。
 
-## 制約と検証状況
+## 制限
 
-既存の Windows 実行環境では実際の動画で動作を確認しました。公開用の初期設定スクリプトは静的チェックのみ実施しており、新規インストールと Claude Code 内での実行は利用先で検証してください。
-
-- 画像は動画から一部を抽出したものです。特に長い動画や長さが不明な動画では、既定の処理だけで全編を確認したことにはなりません。
-- 音声認識は機械による文字起こしで、人が一語ずつ確認した記録ではありません。音楽、歌声、合成音声、音の重なりによって、抜けや誤認識が起こります。
-- YAMNet のスコアは分類候補です。楽器、音の発生源、曲名を確定するものではありません。短い音の変化を、すべて UI の通知音やクリック音と判断しないでください。
-- 権限、字幕の有無、Bilibili 側のアクセス制限などで処理できない場合があります。ブラウザの Cookie を自動取得したり、アクセス制限を回避したりする機能はありません。
-- 現在は Windows の `.exe` パスと PowerShell の起動スクリプトを使います。macOS・Linux 対応と Claude Code 内での動作は、別途検証が必要です。
-
-エージェント向けの手順は [SKILL.md](SKILL.md)、[出力の説明](references/output-map.md)、[原音声と映像の確認手順](references/audio-visual-analysis.md)を参照してください。実行環境の詳細は [local-runtime.md](references/local-runtime.md)にあります。
+- 文字認識も音声認識も機械による結果なので、誤字が含まれることがあります。固有名詞は画面の字幕のほうが確かです。
+- カメラワークや描画の進み具合は画素から推定した目安です。最終的にはアシスタントが画像を見て判断します。
+- ログイン、会員、地域の制限がある動画は回避しません。ブラウザーの Cookie も読みません。必要なら自分でダウンロードし、`--source-media` で処理してください。
+- B站が仕様を変えると、ダウンロードが 403/412 で失敗することがあります。まず yt-dlp を更新してください（[references/local-runtime.md](references/local-runtime.md) 参照）。
+- 作者への敬意を忘れずに：要約や全文は個人の学習用です。模写や再現作品を公開するときは参考元を明記することをおすすめします。
 
 ## 出典とライセンス
 
-このプロジェクトは [yichen11818/bilibili-video-reader](https://github.com/yichen11818/bilibili-video-reader) を基にしています。ローカルでの音声・映像処理とパッケージ構成は **PAN ZEHUI** が保守しています。
+このプロジェクトは [yichen11818/bilibili-video-reader](https://github.com/yichen11818/bilibili-video-reader) を基にしています。要約モード、模写モード、ローカルでの音声・映像処理、クロスプラットフォームのセットアップ、多言語ドキュメントは **PAN ZEHUI** が保守しています。
 
-確認時点では、元のリポジトリに `LICENSE` ファイルはありませんでした。そのため、元のコードを含む全体に独自の MIT ライセンスを付与していません。外部ツールとモデルには、それぞれのライセンスが適用されます。実行時に取得するファイルは、このリポジトリでは再配布していません。
+確認時点では、元のリポジトリに `LICENSE` ファイルはありませんでした。そのため、元のコードを含む全体に独自の MIT ライセンスを付与していません。外部ツールとモデルには、それぞれのライセンスが適用されます（[SOURCE_NOTICES.md](SOURCE_NOTICES.md) 参照）。実行時に取得するファイルは、このリポジトリでは再配布していません。

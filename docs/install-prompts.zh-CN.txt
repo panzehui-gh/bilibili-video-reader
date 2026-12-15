@@ -1,0 +1,122 @@
+B站视频阅读 skill（bilibili-video-reader）· 各平台安装提示词
+仓库：https://github.com/panzehui-gh/bilibili-video-reader
+（English: install-prompts.en.txt ／ 日本語: install-prompts.ja.txt）
+
+使用方法：找到你用的平台，把对应“提示词”整段复制发给那个 AI。
+安装好以后，把 B 站链接发给它，它会先介绍“摘要模式”和“临摹模式”，问你要哪一种。
+
+先了解一点区别：
+· 能在你电脑上运行命令的 AI（Claude Code、Codex、Gemini CLI、DeepSeek 等的终端版）：功能最完整，可以直接下载 B 站视频。
+· 网页版 / 手机 App（claude.ai、ChatGPT、Gemini）：要上传 zip 安装包。它们在云端运行，一般无法直接下载 B 站视频，需要你先把视频下载下来再上传给它。
+· 只能聊天、不支持 skill 的平台（例如 DeepSeek 网页版）：目前用不了这个 skill。
+
+
+======================================================================
+一、Claude Code（桌面版 Code 标签页 / 终端 CLI）
+======================================================================
+提示词：
+
+请帮我安装一个 skill。
+1. 把 https://github.com/panzehui-gh/bilibili-video-reader 克隆到我的个人 skills 目录：~/.claude/skills/bilibili-video-reader（Windows 是 %USERPROFILE%\.claude\skills\bilibili-video-reader）。文件夹名必须是 bilibili-video-reader。如果这个文件夹已经存在，就在里面执行 git pull 更新。
+2. 进入这个文件夹，运行 python scripts/setup_runtime.py。它会安装依赖，并下载 FFmpeg 和语音识别模型（约 600 MB），时间可能较长，请等它完成。
+3. 运行 python scripts/run.py doctor，确认 "ready" 为 true。
+4. 告诉我结果。如果有报错，先看 references/local-runtime.md 里的“常见问题”尝试解决，再告诉我卡在哪一步。
+提醒：需要 Python 3.11–3.14 和 Git；macOS/Linux 最好先安装 FFmpeg。
+
+
+======================================================================
+二、Codex（OpenAI 的 Codex CLI / Codex 桌面版）
+======================================================================
+提示词：
+
+请帮我安装一个 skill。
+1. 把 https://github.com/panzehui-gh/bilibili-video-reader 克隆到 ~/.codex/skills/bilibili-video-reader。文件夹名必须是 bilibili-video-reader。如果你的版本使用其他 skills 目录（例如 ~/.agents/skills），请以你的官方说明为准。
+2. 在该文件夹里运行 python scripts/setup_runtime.py，等它下载完依赖和模型。
+3. 运行 python scripts/run.py doctor，确认 "ready" 为 true，然后告诉我结果。安装后如果需要重启才能识别新 skill，请提醒我。
+
+
+======================================================================
+三、Gemini CLI
+======================================================================
+提示词：
+
+请帮我安装一个 Agent Skill。
+1. 把 https://github.com/panzehui-gh/bilibili-video-reader 克隆到 ~/.gemini/skills/bilibili-video-reader（文件夹名必须是 bilibili-video-reader）。如果你的版本有 skills 安装命令，或者 skills 目录不同，请以官方说明为准。
+2. 在该文件夹里运行 python scripts/setup_runtime.py，等它完成。
+3. 运行 python scripts/run.py doctor，确认 "ready" 为 true，然后告诉我结果。
+
+
+======================================================================
+四、DeepSeek 的终端 Agent、Cursor、OpenCode、GitHub Copilot 等其他支持 Agent Skills 的工具
+======================================================================
+提示词：
+
+请帮我安装一个遵循 Agent Skills（SKILL.md）格式的 skill。
+1. 先确认你读取个人 skills 的目录（很多工具使用 ~/.agents/skills/）。
+2. 把 https://github.com/panzehui-gh/bilibili-video-reader 克隆到那个目录下，文件夹名必须是 bilibili-video-reader。
+3. 在该文件夹里运行 python scripts/setup_runtime.py，等它完成。
+4. 运行 python scripts/run.py doctor，确认 "ready" 为 true。
+5. 告诉我安装位置和结果，以及是否需要重启你才能识别这个 skill。
+
+
+======================================================================
+五、claude.ai（网页版 / 桌面版的聊天 / 手机 App）
+======================================================================
+准备（需要你自己操作）：
+1. 下载安装包 bilibili-video-reader.zip：
+   · 在仓库的 Releases 页面下载：https://github.com/panzehui-gh/bilibili-video-reader/releases
+   · 如果那里还没有，可以请装了 Claude Code 的朋友运行 python scripts/package_skill.py 生成，在 dist 文件夹里。
+2. 在 claude.ai 打开“设置 → 功能”（Capabilities），确认“代码执行与文件创建”已开启。团队版或企业版需要管理员允许使用 skill。
+3. 打开“自定义 → 技能”（Customize → Skills），点“+”→“创建技能”→“上传技能”，选择这个 zip。
+4. 新开一个对话，发送下面的提示词。
+
+提示词（第一次使用时发）：
+
+请使用 bilibili-video-reader 这个 skill。第一次使用前，先在代码环境里进入 skill 文件夹，运行 python scripts/setup_runtime.py --no-venv --skip-models 安装依赖，再运行 python scripts/run.py doctor 检查。这个环境一般不能直接访问 B 站，所以开始时请先告诉我两种模式的区别，再请我把下载好的视频文件上传给你，然后用 --source-media 处理。完成后，把记事本文件放到 /mnt/user-data/outputs/ 让我下载。
+（然后把 B 站链接和视频文件一起发给它。）
+
+
+======================================================================
+六、ChatGPT（需要 Business / Enterprise / Edu 等支持 Skills 的方案）
+======================================================================
+准备（需要你自己操作）：
+1. 按第五节第 1 步下载 bilibili-video-reader.zip。
+2. 在 ChatGPT 的 Skills 页面选择“添加 / 创建 → 从电脑上传”，选择这个 zip。上传后会先自动扫描，然后才能使用。工作区可能需要管理员开启 Skills。
+
+提示词（第一次使用时发）：
+
+请使用 bilibili-video-reader 这个 skill。第一次使用前，先在代码环境里进入 skill 文件夹，运行 python scripts/setup_runtime.py --no-venv --skip-models 安装依赖，再运行 python scripts/run.py doctor。如果环境不能安装依赖或不能访问 B 站，请告诉我，并改为请我上传下载好的视频文件。开始时请先介绍摘要模式和临摹模式，问我要哪一种。生成的记事本文件请放到 /mnt/data/ 并给我下载链接。
+
+
+======================================================================
+七、Gemini 网页版 / App
+======================================================================
+准备（需要你自己操作）：
+1. 按第五节第 1 步下载 bilibili-video-reader.zip。
+2. 在 Gemini 的 Skills 页面上传这个 zip（或解压后上传整个文件夹）。手机 App 可能暂时没有上传入口，请在网页 gemini.google.com 操作。
+
+提示词：
+
+请使用 bilibili-video-reader 这个 skill。先介绍摘要模式和临摹模式，问我要哪一种。如果你不能运行 skill 里的脚本，请按 references/platforms.md 里“无法运行脚本时”的做法：让我上传视频文件，由你直接看视频，仍按我选的模式输出。摘要模式最后要给出完整的全文和版权提醒。
+说明：这种方式不能精确地按每秒 4 帧或 12 帧抽帧，分析会比电脑版粗一些。
+
+
+======================================================================
+八、只能聊天、不支持 skill 的平台（例如 DeepSeek 网页版）
+======================================================================
+这类平台不能运行程序，也不能读取 skill，所以无法使用。可以改用：
+· 同一家的终端 / 编程 Agent（见第四节），或
+· Claude Code、Codex、Gemini CLI 中的任意一个。
+
+
+======================================================================
+九、更新到最新版
+======================================================================
+提示词（适用于第一至四节的终端版）：
+
+请进入 bilibili-video-reader 这个 skill 的文件夹，执行 git pull，再运行 python scripts/setup_runtime.py 更新依赖，最后运行 python scripts/run.py doctor，告诉我结果。
+
+网页版：重新下载最新的 zip，删掉旧的 skill 后重新上传。
+
+
+提示：用摘要模式得到的全文和总结仅可用于个人学习，不可转发或用于商业用途；如有相关需求，请联系原博主获得许可。

@@ -1,60 +1,102 @@
 ---
 name: bilibili-video-reader
-description: "Read Bilibili and b23.tv video links using local subtitles, timestamped frames, independent original-audio ASR, and music/sound-event analysis. Use when a B站链接 is supplied for viewing, summarizing, scene explanation, spoken-content checks, 音乐/提示音/音效分析, or audio-visual timing. Select this skill for these requests even when the user does not name it."
+description: 读取B站(bilibili/b23.tv)视频。摘要模式：本地抽帧识别字幕+原声转写，生成全文记事本并总结；临摹模式：高频抽帧拼图，分析绘画技法或摄影运镜调色。用户发来B站链接或想看B站视频时使用。
 ---
 
-# B站视频音画读取
+# B站视频阅读：摘要模式 / 临摹模式
 
-把视频变成可核对的本地证据，再结合用户的问题解释。默认使用随 skill 保存的本地运行环境，不依赖之前聊天的工作目录，也不自动调用云模型。
+先把视频变成本地证据（文字、拼图、测量数据），再读证据回答。抽帧、文字识别、语音识别和画面测量都在本机完成，不调用云端模型。
 
-## 单一入口
+## 第一步：介绍两种模式并询问
 
-从 GitHub 首次下载时，仓库不包含二进制、模型或虚拟环境。先检查 `runtime/venv/Scripts/python.exe` 是否存在；若缺失，读取 [local-runtime.md](references/local-runtime.md)，用 `scripts/setup_runtime.ps1` 完成本地安装，再运行 `-Doctor`。不要复制其他机器的虚拟环境。
+用户要用这个 skill（发来 B 站链接、说“看看这个视频”、点名本 skill）时，先发下面这段介绍并等待回答。只有用户这条消息里已经明确选了模式（例如“用摘要模式”“帮我临摹这个视频”），才可以跳过提问，直接进入对应流程。
 
-从本 `SKILL.md` 所在目录解析 `$skillRoot`，在 PowerShell 中调用：
+> 这个 B 站视频工具有两种模式，请选一种：
+>
+> **【摘要模式】想知道视频讲了什么**
+> - 我会读出视频里的字幕和讲解，整理成一份完整的记事本文件（全文）
+> - 再用几段话总结主要内容，连同记事本文件一起发给你
+> - 比较省 token：抽帧（10 分钟内的视频每秒 4 帧，更长的每秒 2 帧）都在电脑上本地识别，我只读文字和少量关键画面
+>
+> **【临摹模式】想学画法或拍法**
+> - 默认每秒抽 12 帧，拼成带时间戳的拼图，我逐张看
+> - 绘画视频：分析画风、比例、阴影、明暗、调色和绘画细节
+> - 摄影视频：分析运镜、分镜、调色、对比度、饱和度、锐化和暗部
+> - 比较耗 token：视频越长、抽帧越密，消耗越多
+>
+> 回复“摘要”或“临摹”即可。
 
-```powershell
-& "$skillRoot\scripts\run_bilibili.ps1" -Url $url -OutDir $outDir
+用用户的语言回答；用户用日语或英语提问时，把介绍翻译成对应语言。
+
+## 运行脚本
+
+`$SKILL` 指本文件所在目录。脚本入口跨平台：
+
+```text
+python "$SKILL/scripts/run.py" doctor
+python "$SKILL/scripts/run.py" summary  --url "<B站链接>" --out-dir "<输出目录>"
+python "$SKILL/scripts/run.py" estimate --url "<B站链接>" [--fps 12]
+python "$SKILL/scripts/run.py" linmo    --url "<B站链接>" --focus art|photo [--fps 12] --out-dir "<输出目录>"
 ```
 
-`-Mode` 默认是 `full`。按问题选择需要的信号：
+- `run.py` 自动使用 skill 自带的 `runtime/venv`；没有时用当前 Python。Windows 也可用 `scripts/run_bilibili.ps1 -Mode summary|linmo -Focus art|photo -Fps 12`。
+- 第一次使用或报错时先运行 `doctor`。缺环境时按 [references/local-runtime.md](references/local-runtime.md) 安装：`python scripts/setup_runtime.py`（云端沙盒用 `--no-venv`）。
+- 已有视频文件时，用 `--source-media <文件路径>` 代替 `--url`。下载被拒（403/412、需要登录、地区限制）或沙盒不能访问 B 站时，请用户自己下载视频后上传，再用这个参数处理。不要读取浏览器 Cookie，也不要绕过访问限制。
+- 每次运行都会打印 `summary.json` 路径。先读它：`status`、`stages` 里每个阶段的状态和错误，以及产物路径。`partial` 时按实际完成的部分回答，并说明缺了什么。
+- 运行时间：摘要模式 10 分钟视频约 3–6 分钟（含语音识别）；临摹模式取决于帧数。长任务可以在后台运行。
+- 多 P 视频默认只处理链接指向的那一 P（链接里的 `?p=N`）。用户要处理其他分 P 时，换成对应链接。
 
-| Mode | 主要用途 |
-| --- | --- |
-| `full` | 字幕、画面、原声转写、声音事件及音画对应 |
-| `visual` | 场景、图表、演示、界面变化 |
-| `speech` | 原声中实际说了什么，与字幕核对 |
-| `sound` | 音乐、非语音声音、声学变化和时间位置 |
-| `subtitles` | 获取平台提供的字幕与元数据 |
+宿主完全不能运行脚本时（例如只能聊天的网页版），读 [references/platforms.md](references/platforms.md) 的“无法运行脚本时”一节。
 
-可选参数：
+## 摘要模式
 
-- `-FocusSeconds 12.5`：聚焦某个时刻。链接中的时间参数也应作为关注点。
-- `-SourceMedia $mediaPath`：复用已下载视频，避免再次下载。
-- `-SpeechLanguage en`：只有用户指定语言或已有可靠依据时才传；省略时自动识别，不能把中文界面当作中文原声的证据。
-- `-VerifySpeech`：保留不启用 VAD 的原声复核版本，用于漏词或音乐混合情况。
-- `-OutDir $outDir`：指定本次产物位置；省略时使用入口返回的位置。
+1. 运行 `summary`。抽帧频率由脚本决定：10 分钟以内每秒 4 帧，更长的每秒 2 帧。用户指定了频率才传 `--fps`。
+2. 读 `notes_path` 指向的记事本文件（`<标题>-全文.txt`）。全文来源的优先级是：平台 CC 字幕 → 画面内嵌字幕（本地文字识别）→ 原声语音识别。标为〔画面文字〕〔语音识别〕的行是补充来源。
+3. 打开 `keyframe_sheets` 里的关键帧拼图（通常 1 张），了解画面内容。拼图只用于理解，不要逐帧看原始帧，以免浪费 token。
+4. 写总结：先用一句话说明视频主题，再按视频顺序列出 3–8 个要点，必要时附时间戳，最后写结论或作者的建议。只写全文和画面里有的内容，不补充视频外的知识；机器识别可能有错字，明显的错别字可以在总结里按正确写法表述。
+5. 把文件中的占位行 `（待填写：AI 读完全文后，在这里写下视频主要内容的总结。）` 替换成同样的总结。不要改动文件的其他部分，尤其是【全文】。
+6. 把记事本文件发给用户（交付方式见 [references/platforms.md](references/platforms.md)），并在回复中写出总结。
+7. 回复最后单独一段写版权提醒，用 `summary.json` 里的 `copyright_notice` 或下面这句（填入 UP 主名字）：
 
-原声复核或声音分析即使已有字幕，也要读取原声音轨。不要把字幕或画面文字复制成“听到的话”。
-默认保留本次视频素材，供后续通过 `-SourceMedia` 复用；不要擅自清理源视频。
+> 提示：以上内容仅可用于个人学习，不可转发或用于商业用途。如有相关需求，请联系原博主（UP 主名字）获得许可。
 
-## 读取与解释
+## 临摹模式
 
-1. 运行入口，打开返回的 `summary.json`（`schema_version: 2`）。先看 `items` 中每项的 `status`、`stages`、失败原因和绝对产物路径；退出码或某个文件的存在不等于所有阶段成功。读取布局见 [output-map.md](references/output-map.md)。
-2. 用图像查看工具实际打开采样帧，按时间戳检查场景变化。`frames` 和 `scene_candidates` 只提供线索，文件名、缩略图地址或变化分数不能代替看图。
-3. 按用户问题分别使用平台字幕、原声 ASR、声音分类和声学指标。涉及音乐、提示音或音画配合时，读 [audio-visual-analysis.md](references/audio-visual-analysis.md)，再核对对应时刻的画面。
-4. 回答中区分直接看到的画面、模型转写/分类结果与解释。用必要的时间点说明依据，并简短交代缺失内容及采样范围。
+### 开始前先确认
 
-短视频也可能漏掉瞬间变化。长视频或时长未知时，按问题和关注时刻分段采样；需要时补取相关区间。只有实际覆盖并核查了相应内容，才描述该范围，不能把默认采样称为“完整看完”。
+1. 有链接时先运行 `estimate`（只读视频信息，不下载），拿到时长、最多帧数、拼图张数和 token 估算。
+2. 用一条消息问清两件事，并给出估算：
 
-## 本地运行约定
+> 好的，用临摹模式。开始前请确认：
+>
+> 1. **这次侧重哪方面？**
+>    A. 美术：画风、比例、阴影、明暗、调色、绘画细节
+>    B. 摄影：运镜、分镜、调色、对比度、饱和度、锐化、暗部
+> 2. **抽帧频率**：默认每秒 12 帧，可以改，例如每秒 6 帧更省，每秒 24 帧更细。
+>    按每秒 12 帧算，这个视频（时长 {时长}）最多 {帧数} 帧，拼成约 {张数} 张拼图，看完大约要 {token 数} token。这是上限，画面没变化的帧会自动去掉。
+>
+> ⚠️ 视频越长、频率越高，消耗的 token 越多，可能很快用完额度。请确认你已经知道这一点。
+>
+> 回复示例：“A，12 帧，已知悉”。
 
-入口使用 skill 内的 `runtime/venv`、`runtime/ffmpeg`、`runtime/models/whisper-small` 和 `runtime/yamnet`。运行时优先使用这些路径，不借用历史聊天目录或依赖系统 `PATH` 恰好配置正确。
-可用 `-Doctor` 检查就绪状态；修复细节见 [local-runtime.md](references/local-runtime.md)。
+3. 用户确认已知悉之后才运行。用户改了频率时，按新频率重新估算；如果明显变多，先告诉用户新的估算，再开始。
 
-- ASR 使用本地模型，语言默认自动识别；产物是机器转写，不表示逐字听校。
-- 声音分类给出候选标签与分数。分数不能直接证明某种乐器、音效来源或音乐风格；短促能量峰也不能一律称为“UI 提示音”。
-- 缺少组件时报告具体缺项及已完成阶段，按当前请求范围修复；不自动换用付费 API。只有用户明确要求云模型时，才另行处理相应服务配置与费用。
-- 登录、权限、地区限制或风控失败时保留明确错误；不自动读取浏览器 Cookie。已有用户提供的视频可通过 `-SourceMedia` 继续本地分析。
+### 运行和观看
 
-上游脚本若仍保留在目录中，仅作兼容资源；日常任务使用上述入口，不从旧的 `--analyze` 或云端 ASR 路径开始。
+1. 运行 `linmo --focus art|photo --fps <频率>`。
+2. 先读 `analysis_md`（本地测量结果：摄影是分镜表、每个镜头的运镜、亮度、对比度、饱和度和色偏；美术是各阶段的明暗分布、色相、色板）。美术模式还要看 `palette_image` 色板图和 `stage_frames` 阶段原图。
+3. 按顺序打开 `sheets` 里的每一张拼图（每张 12 格，格子左上角是时间戳），不要跳过。需要看细节（笔触、边缘、高光、噪点、锐化）时，再打开 `frame_dir` 里对应时间的原始帧。
+4. 拼图很多时分批看，每看完一批就记下要点（时间、看到了什么），避免看到后面忘了前面。
+5. 测量数据只用来佐证肉眼观察。看图结果和数据冲突时以看图为准，并说明原因。例如“运镜”是从画面整体位移推算的，人物动作可能干扰；“完成度”是和最终画面比较像素差得出的。
+
+### 输出
+
+按 [references/linmo-mode.md](references/linmo-mode.md) 的清单组织分析：美术侧重画风、比例、阴影、明暗、调色、绘画步骤和细节；摄影侧重运镜、分镜、调色、对比度、饱和度、锐化和暗部，并给出 PS/LR/达芬奇的调整方向。每个结论都附上依据的时间点。最后给出一份可以照着做的临摹或复刻步骤。
+
+## 共同规则
+
+- 区分三类信息：画面中直接看到的、程序识别或测量出的（可能有错）、你的推断。
+- 只描述实际看过的范围。拼图没有看完就不要说“完整看完”。
+- 机器转写、文字识别和画面测量都可能出错。专有名词以画面字幕为准。
+- 默认保留下载的视频，方便之后用 `--source-media` 再次分析；不要擅自删除。
+- 旧的证据模式（`full/visual/speech/sound/subtitles`，含音乐/音效分析）仍然可用：`python scripts/run.py evidence --url ... --mode full`，说明见 [references/output-map.md](references/output-map.md) 和 [references/audio-visual-analysis.md](references/audio-visual-analysis.md)。只有用户问音乐、音效或音画配合时才用它。
